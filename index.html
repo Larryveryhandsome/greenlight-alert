@@ -139,7 +139,7 @@ function workerMain() {
     armTime: 1.0, armRatio: 0.8, dropUnarmed: 0.5, offTime: 0.25, greenTime: 0.3, greenGap: 0.2, trackTtl: 15, cooldown: 5,
     matchK: 0.8, winSide: 8, winUp: 2, winDown: 8, sizeRatio: [0.4, 2.5], knownFrames: 3,
     headSide: 3.5, headDown: 3.5, headSlack: 0.8, minRed: 3.0, stillMax: 1.15, stopSpeed: 1.5, shakeMax: 5,   // 有 GPS 車速就用車速判斷停車（<1.5 m/s）；沒有才用畫面變動   // stillMax：畫面變動÷對比（晚上暗也準）
-    offMax: 1.5, armSize: 3.5, motionTrim: 0.7, knownGap: 50, vetoWide: 1.8,   // 12/17 雨天：綠燈要在紅燈熄後 1.5 秒內出現（不然是招牌、不是轉燈）；確認過的紅燈被雨糊大小變 3.5 倍內仍算同一顆；畫面變動只取變化最小的七成格子（雨刷那條不算）
+    offMax: 1.5, armSize: 3.5, motionTrim: 0.7, knownGap: 50, vetoWide: 1.8, mergeK: 2.5,   // 12/17 雨天：綠燈要在紅燈熄後 1.5 秒內出現（不然是招牌、不是轉燈）；確認過的紅燈被雨糊大小變 3.5 倍內仍算同一顆；畫面變動只取變化最小的七成格子（雨刷那條不算）；mergeK：小紅燈被包在 2.5 倍大以上的紅塊裡仍算亮著（雨夜光暈糊在一起）
     vetoBelow: 2.0, vetoSize: 1.3, vetoFresh: 0.4, vetoS: 135,   // 否決：亮著（0.4 秒內看過）、不比觸發燈低 2 個燈徑以上（排除前車尾燈）、明顯比較大（≥1.3 倍）、夠鮮豔（飽和度 ≥135 或跟觸發燈差 15 內；白天紅招牌約 118、號誌約 150）的紅燈
   };
 
@@ -221,7 +221,7 @@ function workerMain() {
         let pv = 0;
         for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) if (V[y * W + x] > pv) pv = V[y * W + x];
         if (pv < CFG.peakV) continue;
-        const b = {color, x: mnx + bw / 2, y: mny + bh / 2, area, d: Math.max(bw, bh), s: nS ? sS / nS : 0, ar: bw / bh};
+        const b = {color, x: mnx + bw / 2, y: mny + bh / 2, area, d: Math.max(bw, bh), s: nS ? sS / nS : 0, ar: bw / bh, w: bw, h: bh};
         if (color === 'loose') {
           if (out.some(g => g.color === 'green' && Math.abs(g.x - b.x) <= bw / 2 + 1 && Math.abs(g.y - b.y) <= bh / 2 + 1)) continue;
           b.color = 'green';
@@ -260,7 +260,10 @@ function workerMain() {
     mPrev = g; mHist.push([t, m, mt]);
     while (mHist.length && t - mHist[0][0] > 1) mHist.shift();
     // [全畫面平均, 去掉雨刷那條的平均]：沒 GPS 只能看全畫面判斷車子在不在走；有 GPS 只用後者判斷手機在不在晃
-    return [mHist.reduce((a, q) => a + q[1], 0) / mHist.length, mHist.reduce((a, q) => a + q[2], 0) / mHist.length];
+    // 手機突然被拿起來晃：1 秒平均會慢半拍，另外看最近 0.4 秒，取大的
+    const rec = mHist.filter(q => t - q[0] <= 0.4);
+    return [mHist.reduce((a, q) => a + q[1], 0) / mHist.length,
+      Math.max(mHist.reduce((a, q) => a + q[2], 0) / mHist.length, rec.reduce((a, q) => a + q[2], 0) / rec.length)];
   }
 
   let tracks = [], coolUntil = -Infinity, lastGo = null;
@@ -294,6 +297,11 @@ function workerMain() {
         tr.x += 0.3 * (b.x - tr.x); tr.y += 0.3 * (b.y - tr.y); tr.d += 0.3 * (b.d - tr.d); tr.s += 0.3 * (b.s - tr.s); tr.ar += 0.3 * (b.ar - tr.ar);
         tr.last = t; tr.hits++;
       }
+    }
+    // 晚上下雨：號誌紅燈的光暈常跟下面的車尾燈糊成一大塊紅。已經單獨認出過的小紅燈，被包在大很多的紅塊裡＝還亮著
+    for (const tr of tracks) {
+      if (tr.last === t) continue;
+      if (reds.some(b => b.d >= CFG.mergeK * tr.d && Math.abs(b.x - tr.x) <= b.w / 2 && Math.abs(b.y - tr.y) <= b.h / 2)) { tr.last = t; tr.hits++; }
     }
     if (t >= coolUntil) reds.forEach((b, i) => {
       if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, ar: b.ar, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], gpos: null, gfirst: null, glast: null});
