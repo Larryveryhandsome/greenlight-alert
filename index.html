@@ -139,6 +139,7 @@ function workerMain() {
     armTime: 1.0, armRatio: 0.8, dropUnarmed: 0.5, offTime: 0.25, greenTime: 0.3, greenGap: 0.2, trackTtl: 15, cooldown: 5,
     matchK: 0.8, winSide: 8, winUp: 2, winDown: 8, sizeRatio: [0.4, 2.5], knownFrames: 3,
     headSide: 3.5, headDown: 3.5, headSlack: 0.8, minRed: 3.0, stillMax: 1.15, stopSpeed: 1.5, shakeMax: 5,   // 有 GPS 車速就用車速判斷停車（<1.5 m/s）；沒有才用畫面變動   // stillMax：畫面變動÷對比（晚上暗也準）
+    offMax: 1.5, armSize: 3.5, motionTrim: 0.7, knownGap: 50, vetoWide: 1.8,   // 12/17 雨天：綠燈要在紅燈熄後 1.5 秒內出現（不然是招牌、不是轉燈）；確認過的紅燈被雨糊大小變 3.5 倍內仍算同一顆；畫面變動只取變化最小的七成格子（雨刷那條不算）
     vetoBelow: 2.0, vetoSize: 1.3, vetoFresh: 0.4, vetoS: 135,   // 否決：亮著（0.4 秒內看過）、不比觸發燈低 2 個燈徑以上（排除前車尾燈）、明顯比較大（≥1.3 倍）、夠鮮豔（飽和度 ≥135 或跟觸發燈差 15 內；白天紅招牌約 118、號誌約 150）的紅燈
   };
 
@@ -220,7 +221,7 @@ function workerMain() {
         let pv = 0;
         for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) if (V[y * W + x] > pv) pv = V[y * W + x];
         if (pv < CFG.peakV) continue;
-        const b = {color, x: mnx + bw / 2, y: mny + bh / 2, area, d: Math.max(bw, bh), s: nS ? sS / nS : 0};
+        const b = {color, x: mnx + bw / 2, y: mny + bh / 2, area, d: Math.max(bw, bh), s: nS ? sS / nS : 0, ar: bw / bh};
         if (color === 'loose') {
           if (out.some(g => g.color === 'green' && Math.abs(g.x - b.x) <= bw / 2 + 1 && Math.abs(g.y - b.y) <= bh / 2 + 1)) continue;
           b.color = 'green';
@@ -242,18 +243,24 @@ function workerMain() {
         g[k] += d[p] + d[p + 1] + d[p + 2]; cnt[k] += 3;
       }
     }
-    let mu = 0, sd = 0, m = 0;
+    let mu = 0, sd = 0, m = 0, mt = 0;
     for (let i = 0; i < g.length; i++) { g[i] /= cnt[i]; mu += g[i]; }
     mu /= g.length;
     for (let i = 0; i < g.length; i++) sd += (g[i] - mu) * (g[i] - mu);
     sd = Math.sqrt(sd / g.length);
     if (mPrev && mPrev.length === g.length) {
-      for (let i = 0; i < g.length; i++) m += Math.abs(g[i] - mPrev[i]);
-      m = m / g.length / Math.max(sd, 10) * 50;
+      // 雨刷只掃過一條：把變化最大的三成格子丟掉再平均（整個畫面在動時，剩下的七成一樣大）
+      const df = new Float32Array(g.length);
+      for (let i = 0; i < g.length; i++) df[i] = Math.abs(g[i] - mPrev[i]);
+      df.sort();
+      const keep = Math.max(1, Math.round(g.length * CFG.motionTrim));
+      for (let i = 0; i < g.length; i++) { m += df[i]; if (i < keep) mt += df[i]; }
+      m = m / g.length / Math.max(sd, 10) * 50; mt = mt / keep / Math.max(sd, 10) * 50;
     }
-    mPrev = g; mHist.push([t, m]);
+    mPrev = g; mHist.push([t, m, mt]);
     while (mHist.length && t - mHist[0][0] > 1) mHist.shift();
-    return mHist.reduce((a, q) => a + q[1], 0) / mHist.length;
+    // [全畫面平均, 去掉雨刷那條的平均]：沒 GPS 只能看全畫面判斷車子在不在走；有 GPS 只用後者判斷手機在不在晃
+    return [mHist.reduce((a, q) => a + q[1], 0) / mHist.length, mHist.reduce((a, q) => a + q[2], 0) / mHist.length];
   }
 
   let tracks = [], coolUntil = -Infinity, lastGo = null;
@@ -269,26 +276,27 @@ function workerMain() {
   };
 
   function update(img, W, H, Hfull, t, speed) {
-    const motion = motionOf(img, W, H, t);
+    const [motion, shake] = motionOf(img, W, H, t);
     const blobs = findBlobs(img, W, H, CFG.maxAreaFrac * W * Hfull);
     const reds = blobs.filter(b => b.color === 'red'), greens = blobs.filter(b => b.color === 'green');
     const ev = [], used = new Set();
     for (const tr of tracks) {
       tr.frames++;
       let best = -1, bd = 1e9;
+      const sz = tr.armed ? CFG.armSize : 2;   // 確認過的紅燈：雨天被糊開、被雨刷切一半，大小會跳
       reds.forEach((b, i) => {
-        if (used.has(i) || b.d / tr.d < 0.5 || b.d / tr.d > 2) return;
+        if (used.has(i) || b.d / tr.d < 1 / sz || b.d / tr.d > sz) return;
         const dd = Math.hypot(b.x - tr.x, b.y - tr.y);
         if (dd <= tol(tr.d) && dd < bd) { best = i; bd = dd; }
       });
       if (best >= 0) {
         used.add(best); const b = reds[best];
-        tr.x += 0.3 * (b.x - tr.x); tr.y += 0.3 * (b.y - tr.y); tr.d += 0.3 * (b.d - tr.d); tr.s += 0.3 * (b.s - tr.s);
+        tr.x += 0.3 * (b.x - tr.x); tr.y += 0.3 * (b.y - tr.y); tr.d += 0.3 * (b.d - tr.d); tr.s += 0.3 * (b.s - tr.s); tr.ar += 0.3 * (b.ar - tr.ar);
         tr.last = t; tr.hits++;
       }
     }
     if (t >= coolUntil) reds.forEach((b, i) => {
-      if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], gpos: null, gfirst: null, glast: null});
+      if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, ar: b.ar, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], gpos: null, gfirst: null, glast: null});
     });
     tracks = tracks.filter(tr => {
       if (!tr.armed) {
@@ -303,13 +311,14 @@ function workerMain() {
       if (tr.last === t) {
         for (const b of near) {
           const k = tr.known.find(k => Math.hypot(k[0] - b.x, k[1] - b.y) <= tl);
-          if (!k) tr.known.push([b.x, b.y, 1]); else { k[0] = b.x; k[1] = b.y; k[2]++; }
+          if (!k) tr.known.push([b.x, b.y, 1, b.s]); else { k[0] = b.x; k[1] = b.y; k[2]++; k[3] = Math.max(k[3], b.s); }
         }
         tr.gpos = tr.gfirst = tr.glast = null;
         continue;
       }
       if (!tr.armed) continue;
-      const fresh = near.filter(b => sameHead(tr, b) && !tr.known.some(k => k[2] >= CFG.knownFrames && Math.hypot(k[0] - b.x, k[1] - b.y) <= tl));
+      // 紅燈亮時旁邊就有的綠光（綠箭頭）不算新綠燈；但雨天燈箱會反出一點淡綠，真綠燈亮起來比它鮮豔很多（飽和度高 knownGap 以上）就算新的
+      const fresh = near.filter(b => sameHead(tr, b) && !tr.known.some(k => k[2] >= CFG.knownFrames && b.s - k[3] < CFG.knownGap && Math.hypot(k[0] - b.x, k[1] - b.y) <= tl));
       let cand = null;
       if (!tr.gpos) { for (const b of fresh) if (!cand || b.area > cand.area) cand = b; }
       else {
@@ -318,12 +327,15 @@ function workerMain() {
       }
       if (cand) { if (!tr.gpos) { tr.gpos = [cand.x, cand.y]; tr.gfirst = t; } tr.glast = t; }
       else if (tr.gpos && t - tr.glast > CFG.greenGap) tr.gpos = tr.gfirst = tr.glast = null;
+      // 紅燈熄了很久才冒出來的綠光＝招牌閃、別的東西，不是轉燈
+      if (tr.gfirst !== null && tr.gfirst - tr.last > CFG.offMax) tr.gpos = tr.gfirst = tr.glast = null;
       if (tr.gfirst !== null && t - tr.gfirst >= CFG.greenTime && t - tr.last >= CFG.offTime) {
         const vt = tracks.find(o => o !== tr && o.armed && t - o.last <= CFG.vetoFresh &&
-          o.y <= tr.y + CFG.vetoBelow * tr.d && o.d >= CFG.vetoSize * tr.d && o.s >= Math.min(CFG.vetoS, tr.s - 15));
+          o.y <= tr.y + CFG.vetoBelow * tr.d && o.d >= CFG.vetoSize * tr.d && o.s >= Math.min(CFG.vetoS, tr.s - 15) &&
+          (o.y <= tr.y || o.ar <= CFG.vetoWide));   // 比較低又扁長的是前車第三煞車燈，不是號誌
         const veto = !!vt;
-        const moving = speed == null ? motion > CFG.stillMax : (speed >= CFG.stopSpeed || motion > CFG.shakeMax);
-        const why = tr.last - tr.first < CFG.minRed ? 'red<3s' : moving ? 'moving' + motion.toFixed(1) + (speed == null ? '' : ' v' + speed.toFixed(1)) : veto ? 'bigger red still on' : '';
+        const moving = speed == null ? motion > CFG.stillMax : (speed >= CFG.stopSpeed || shake > CFG.shakeMax);
+        const why = tr.last - tr.first < CFG.minRed ? 'red<3s' : moving ? 'moving' + (speed == null ? motion : shake).toFixed(1) + (speed == null ? '' : ' v' + speed.toFixed(1)) : veto ? 'bigger red still on' : '';
         if (!why) { fired = tr; break; }
         ev.push({type: 'skip', t, why, at: [tr.x, tr.y, tr.d, tr.s].map(Math.round), by: vt ? [vt.x, vt.y, vt.d, vt.s].map(Math.round) : null});
         tr.gpos = tr.gfirst = tr.glast = null; tr.armed = false; tr.first = t; tr.hits = 1; tr.frames = 1;
@@ -495,7 +507,7 @@ async function runOffline(url, t0, t1, fps) {
     await seek(t);
     const r = await submit(t);
     ms += r.ms; n++;
-    for (const e of r.ev) ev.push(e.type === 'green' ? `GO ${e.t.toFixed(2)} m=${e.m} at=${e.at}` : `skip ${e.t.toFixed(2)} ${e.why} at=${e.at} by=${e.by}`);
+    for (const e of r.ev) ev.push(e.type === 'green' ? `GO ${e.t.toFixed(2)} m=${e.m} at=${e.at}` : `${e.type} ${e.t.toFixed(2)} ${e.why} at=${e.at}${e.by ? ' by=' + e.by : ''}`);
   }
   return {size: [W, H], greens: ev, msPerFrame: +(ms / n).toFixed(1)};
 }
