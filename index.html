@@ -320,7 +320,7 @@ const v = document.getElementById('v'), c = document.getElementById('c'), ctx = 
 const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});
 const bar = document.getElementById('bar'), flash = document.getElementById('flash');
 let W = 0, H = 0, running = false, audio = null, busy = false, reqId = 0, state = {lastGo: null, main: null};
-let pending = null;
+let pending = null, goAt = null;   // goAt：最近一次轉綠的位置 [x, y, 大小]（畫綠圈用）
 
 // 丟一格給背景執行緒；回傳 Promise（結果）
 function submit(t) {
@@ -343,13 +343,15 @@ function now() { return v.srcObject ? performance.now() / 1000 : v.currentTime; 
 function draw() {
   const t = now();
   ctx.clearRect(0, 0, c.width, c.height);
-  if (state.main) {
-    const {x, y, d} = state.main;
-    ctx.lineWidth = Math.max(3, d * 0.12); ctx.strokeStyle = '#ff453a';
-    ctx.beginPath(); ctx.arc(x, y, d * 1.6, 0, Math.PI * 2); ctx.stroke();
-  }
+  // 12/17：紅燈時不再畫紅圈——同時盯著好幾顆紅燈，舊做法圈「最上面那顆」常圈到招牌（c6518b、夜測2），看起來像認錯燈。
+  // 改成轉綠時在「真的轉綠的那顆」畫綠圈（位置來自叫的那一下），圈的一定是觸發的燈。
   let m, bg;
   const go = state.lastGo !== null && t >= state.lastGo && t - state.lastGo < 3;
+  if (go && goAt) {
+    const [x, y, d] = goAt;
+    ctx.lineWidth = Math.max(3, d * 0.12); ctx.strokeStyle = '#30d158';
+    ctx.beginPath(); ctx.arc(x, y, Math.max(d, 8) * 1.6, 0, Math.PI * 2); ctx.stroke();
+  }
   if (go) { m = '綠燈了！請自己確認路況再起步'; bg = 'rgba(36,160,70,.95)'; }
   else if (state.main) { m = '看到紅燈，等轉綠'; bg = 'rgba(200,40,40,.9)'; }
   else { m = '找紅燈中…'; bg = 'rgba(44,44,46,.85)'; }
@@ -361,7 +363,8 @@ function loop() {
   if (!running) return;
   if (v.readyState >= 2 && v.videoWidth && !busy) {
     submit(now()).then(r => {
-      if (r.ev.some(e => e.type === 'green')) beep();
+      const g = r.ev.find(e => e.type === 'green');
+      if (g) { goAt = g.at; beep(); }
       state = r;
     });
   }
@@ -399,7 +402,7 @@ function stopAll() {
   if (lock) { lock.release().catch(() => {}); lock = null; }
 }
 function reset() {
-  worker.postMessage({reset: 1}); state = {lastGo: null, main: null};
+  worker.postMessage({reset: 1}); state = {lastGo: null, main: null}; goAt = null;
   busy = false; pending = null;
 }
 
