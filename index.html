@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>紅綠燈神器</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="紅綠燈神器">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="停紅燈不用一直盯，紅燈轉綠嗶一聲提醒。免費、不用安裝、不上傳畫面。">
+<meta name="theme-color" content="#000000">
+<style>
+  :root{--g:#30d158;--r:#ff453a;--y:#ffd60a;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#000;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+  .scr{position:fixed;inset:0;display:none}
+  .scr.on{display:block}
+  /* 開頭動畫 */
+  #splash.on{display:flex}
+  #splash{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#14161c 0,#000 70%);z-index:9;transition:opacity .5s}
+  #splash.out{opacity:0;pointer-events:none}
+  .housing{display:flex;gap:14px;padding:14px 18px;background:#1c1c1e;border-radius:40px;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+  .lamp{width:56px;height:56px;border-radius:50%;background:#2c2c2e;position:relative}
+  .lamp.r{animation:redOn 1.9s ease forwards}
+  .lamp.g{animation:greenOn 1.9s ease forwards}
+  .lamp.g::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--g);opacity:0;animation:ring 1.2s ease-out 1.05s 2}
+  @keyframes redOn{0%{background:#2c2c2e}12%,48%{background:var(--r);box-shadow:0 0 30px 8px rgba(255,69,58,.55)}58%,100%{background:#2c2c2e;box-shadow:none}}
+  @keyframes greenOn{0%,55%{background:#2c2c2e}65%,100%{background:var(--g);box-shadow:0 0 36px 10px rgba(48,209,88,.55)}}
+  @keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+  .brand{margin-top:34px;font-size:34px;font-weight:800;letter-spacing:.04em;opacity:0;transform:translateY(12px);animation:up .7s ease 1.2s forwards}
+  .tag{margin-top:8px;font-size:16px;color:#a1a1a6;opacity:0;transform:translateY(12px);animation:up .7s ease 1.4s forwards}
+  @keyframes up{to{opacity:1;transform:none}}
+  /* 首頁 */
+  #home{overflow-y:auto;background:linear-gradient(180deg,#0b0c10 0,#000 60%);padding:calc(48px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom))}
+  .eyebrow{font-size:14px;font-weight:700;color:var(--g);letter-spacing:.08em}
+  h1{margin:6px 0 10px;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+  .lead{font-size:18px;line-height:1.55;color:#a1a1a6;margin:0 0 26px}
+  .lead b{color:#f5f5f7}
+  .cta{display:block;width:100%;border:0;border-radius:16px;padding:18px;font-size:19px;font-weight:800;color:#000;background:var(--g);box-shadow:0 10px 30px rgba(48,209,88,.25)}
+  .ghost{display:block;margin-top:12px;text-align:center;font-size:16px;color:#64d2ff;padding:10px}
+  .ghost input{display:none}
+  .steps{display:grid;gap:12px;margin:30px 0 22px}
+  .step{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#2c2c2e}
+  .step b{display:block;font-size:17px}
+  .step span{font-size:14px;color:#a1a1a6}
+  .fine{font-size:13px;line-height:1.6;color:#8e8e93;border-top:1px solid var(--line);padding-top:14px}
+  /* 鏡頭畫面 */
+  #run{background:#000}
+  video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  canvas{pointer-events:none}
+  #bar{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);max-width:92%;padding:10px 18px;border-radius:999px;font-size:16px;font-weight:700;background:rgba(44,44,46,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-align:center;transition:background .3s}
+  #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(48,209,88,.0) 30%,rgba(48,209,88,.55) 100%);opacity:0;transition:opacity .25s}
+  #flash.on{opacity:1}
+  #tools{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+  #tools button{flex:1;font-size:16px;font-weight:700;padding:14px 8px;border:1px solid var(--line);border-radius:14px;background:rgba(44,44,46,.8);color:#f5f5f7;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #note{position:absolute;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));font-size:12px;color:#d1d1d6;text-align:center;text-shadow:0 0 4px #000}
+</style>
+</head>
+<body>
+<div id="splash" class="scr on">
+  <div class="housing"><div class="lamp r"></div><div class="lamp"></div><div class="lamp g"></div></div>
+  <div class="brand">紅綠燈神器</div>
+  <div class="tag">紅燈轉綠，嗶一聲提醒你</div>
+</div>
+
+<div id="home" class="scr">
+  <div class="eyebrow">手機測試版</div>
+  <h1>等紅燈，<br>不用一直盯著。</h1>
+  <p class="lead">手機固定好、對著前方，按一次開始就不用再碰。<b>停紅燈時自動找紅燈，轉綠的那一下嗶一聲。</b>不確定就不叫。</p>
+  <button class="cta" id="start">開始使用</button>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div><b>手機固定好</b><span>橫放或直放都可以，前方號誌要在畫面裡。</span></div></div>
+    <div class="step"><div class="num">2</div><div><b>出發前按一次「開始使用」</b><span>之後不用碰手機，畫面保持亮著就好。</span></div></div>
+    <div class="step"><div class="num">3</div><div><b>紅燈轉綠，嗶一聲</b><span>每個路口自動接著看，不用重新設定。</span></div></div>
+  </div>
+  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。所有畫面和位置只在你的手機上處理，不上傳。</p>
+</div>
+
+<div id="run" class="scr">
+  <video id="v" playsinline muted></video>
+  <canvas id="c"></canvas>
+  <div id="flash"></div>
+  <div id="bar">找紅燈中…</div>
+  <div id="note">只是提醒、不保證；起步前請自己確認路況。</div>
+  <div id="tools"><button id="back">結束</button></div>
+</div>
+
+<script>
+"use strict";
+// 紅綠燈神器 手機版：全自動（不用點）。辨識在背景執行緒跑，畫面直接播鏡頭，不卡。
+// 規則跟電腦版 detector.py 一樣，再加全自動用的關卡（12/14 白天實拍＋夜間路測量出來的）：
+//  ・綠燈要在同一組燈箱、紅燈亮滿 3 秒、車子靜止
+//  ・比觸發那顆還高、還大的紅燈還亮著 → 不叫（夜測：主號誌還紅、旁邊行人號誌轉綠卻叫了）
+
+function workerMain() {
+  const CFG = {
+    redLo: 12, redHi: 165, gH: [50, 100], sMin: 90, gSMin: 60, looseS: 45, looseV: 120, coreV: 248, vMin: 140, peakV: 200,
+    minArea: 8, maxAreaFrac: 0.01, aspect: [0.4, 2.5], minFill: 0.35,
+    armTime: 1.0, armRatio: 0.8, dropUnarmed: 0.5, offTime: 0.25, greenTime: 0.3, greenGap: 0.2, trackTtl: 15, cooldown: 5,
+    matchK: 0.8, winSide: 8, winUp: 2, winDown: 8, sizeRatio: [0.4, 2.5], knownFrames: 3,
+    headSide: 3.5, headDown: 3.5, headSlack: 0.8, minRed: 3.0, stillMax: 1.15, stopSpeed: 1.5, shakeMax: 5,   // 有 GPS 車速就用車速判斷停車（<1.5 m/s）；沒有才用畫面變動   // stillMax：畫面變動÷對比（晚上暗也準）
+    vetoBelow: 2.0, vetoSize: 1.3, vetoFresh: 0.4, vetoS: 135,   // 否決：亮著（0.4 秒內看過）、不比觸發燈低 2 個燈徑以上（排除前車尾燈）、明顯比較大（≥1.3 倍）、夠鮮豔（飽和度 ≥135 或跟觸發燈差 15 內；白天紅招牌約 118、號誌約 150）的紅燈
+  };
+
+  function dil(m, w, h, horiz) {
+    const o = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!m[y * w + x]) continue;
+      if (horiz) { for (let k = Math.max(0, x - 2); k <= Math.min(w - 1, x + 2); k++) o[y * w + k] = 1; }
+      else { for (let k = Math.max(0, y - 2); k <= Math.min(h - 1, y + 2); k++) o[k * w + x] = 1; }
+    }
+    return o;
+  }
+  function ero(m, w, h, horiz) {
+    const o = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!m[i]) continue;
+      let ok = 1;
+      if (horiz) { for (let k = x - 2; k <= x + 2; k++) if (k >= 0 && k < w && !m[y * w + k]) { ok = 0; break; } }
+      else { for (let k = y - 2; k <= y + 2; k++) if (k >= 0 && k < h && !m[k * w + x]) { ok = 0; break; } }
+      o[i] = ok;
+    }
+    return o;
+  }
+  const close = (m, w, h) => ero(ero(dil(dil(m, w, h, true), w, h, false), w, h, true), w, h, false);
+
+  function findBlobs(d, W, H, amax) {
+    const n = W * H;
+    const R = new Uint8Array(n), G = new Uint8Array(n), L = new Uint8Array(n), C = new Uint8Array(n), V = new Uint8Array(n), SA = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = d[p], g = d[p + 1], b = d[p + 2];
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      V[i] = mx;
+      if (mx < 120) continue;
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b), df = mx - mn, s = 255 * df / mx;
+      SA[i] = s;
+      if (mx >= CFG.coreV && s < 60) C[i] = 1;
+      if (s < 45) continue;
+      let h;
+      if (mx === r) { h = 60 * (g - b) / df; if (h < 0) h += 360; }
+      else if (mx === g) h = 60 * ((b - r) / df + 2);
+      else h = 60 * ((r - g) / df + 4);
+      h /= 2;
+      const inG = h >= CFG.gH[0] && h <= CFG.gH[1];
+      if (s >= CFG.sMin && mx >= CFG.vMin && (h <= CFG.redLo || h >= CFG.redHi)) R[i] = 1;
+      if (inG && s >= CFG.gSMin && mx >= CFG.vMin) G[i] = 1;
+      if (inG && mx >= CFG.looseV) L[i] = 1;
+    }
+    const near = dil(dil(L, W, H, true), W, H, false);
+    for (let i = 0; i < n; i++) if (C[i] && near[i]) L[i] = 1;
+    const out = [], seen = new Uint8Array(n), st = [];
+    for (const [color, raw] of [['red', R], ['green', G], ['loose', L]]) {
+      const m = close(raw, W, H);
+      seen.fill(0);
+      for (let s0 = 0; s0 < n; s0++) {
+        if (!m[s0] || seen[s0]) continue;
+        let mnx = 1e9, mny = 1e9, mxx = -1, mxy = -1, sS = 0, nS = 0;
+        const rowMin = new Map(), rowMax = new Map();
+        st.push(s0); seen[s0] = 1;
+        while (st.length) {
+          const i = st.pop(), x = i % W, y = (i / W) | 0;
+          if (raw[i]) { sS += SA[i]; nS++; }
+          if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y;
+          if (!rowMin.has(y) || x < rowMin.get(y)) rowMin.set(y, x);
+          if (!rowMax.has(y) || x > rowMax.get(y)) rowMax.set(y, x);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+            const j = yy * W + xx;
+            if (m[j] && !seen[j]) { seen[j] = 1; st.push(j); }
+          }
+        }
+        let area = 0;
+        for (const [y, x0] of rowMin) area += rowMax.get(y) - x0 + 1;
+        if (area < CFG.minArea || area > amax) continue;
+        const bw = mxx - mnx + 1, bh = mxy - mny + 1;
+        if (bw / bh < CFG.aspect[0] || bw / bh > CFG.aspect[1]) continue;
+        if (area / (bw * bh) < CFG.minFill) continue;
+        let pv = 0;
+        for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) if (V[y * W + x] > pv) pv = V[y * W + x];
+        if (pv < CFG.peakV) continue;
+        const b = {color, x: mnx + bw / 2, y: mny + bh / 2, area, d: Math.max(bw, bh), s: nS ? sS / nS : 0};
+        if (color === 'loose') {
+          if (out.some(g => g.color === 'green' && Math.abs(g.x - b.x) <= bw / 2 + 1 && Math.abs(g.y - b.y) <= bh / 2 + 1)) continue;
+          b.color = 'green';
+        }
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  // 車子動不動：把畫面切 48 欄的格子取平均，跟上一格比變化量，再除以畫面對比（晚上暗也準）；平均最近 1 秒
+  let mPrev = null, mHist = [];
+  function motionOf(d, W, H, t) {
+    const gw = 48, gh = Math.max(8, Math.round(48 * H / W)), g = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
+    for (let y = 0; y < H; y += 2) {
+      const gy = Math.min(gh - 1, (y * gh / H) | 0);
+      for (let x = 0; x < W; x += 2) {
+        const p = (y * W + x) * 4, k = gy * gw + Math.min(gw - 1, (x * gw / W) | 0);
+        g[k] += d[p] + d[p + 1] + d[p + 2]; cnt[k] += 3;
+      }
+    }
+    let mu = 0, sd = 0, m = 0;
+    for (let i = 0; i < g.length; i++) { g[i] /= cnt[i]; mu += g[i]; }
+    mu /= g.length;
+    for (let i = 0; i < g.length; i++) sd += (g[i] - mu) * (g[i] - mu);
+    sd = Math.sqrt(sd / g.length);
+    if (mPrev && mPrev.length === g.length) {
+      for (let i = 0; i < g.length; i++) m += Math.abs(g[i] - mPrev[i]);
+      m = m / g.length / Math.max(sd, 10) * 50;
+    }
+    mPrev = g; mHist.push([t, m]);
+    while (mHist.length && t - mHist[0][0] > 1) mHist.shift();
+    return mHist.reduce((a, q) => a + q[1], 0) / mHist.length;
+  }
+
+  let tracks = [], coolUntil = -Infinity, lastGo = null;
+  const tol = d => Math.max(6, CFG.matchK * d);
+  const inWin = (tr, b) => {
+    const d = tr.d;
+    return b.x >= tr.x - CFG.winSide * d && b.x <= tr.x + CFG.winSide * d && b.y >= tr.y - CFG.winUp * d &&
+      b.y <= tr.y + CFG.winDown * d && b.d / d >= CFG.sizeRatio[0] && b.d / d <= CFG.sizeRatio[1];
+  };
+  const sameHead = (tr, b) => {
+    const dx = (b.x - tr.x) / tr.d, dy = (b.y - tr.y) / tr.d, k = CFG.headSlack;
+    return (Math.abs(dy) <= k && Math.abs(dx) <= CFG.headSide) || (Math.abs(dx) <= k && dy >= -CFG.headDown && dy <= CFG.headDown);
+  };
+
+  function update(img, W, H, Hfull, t, speed) {
+    const motion = motionOf(img, W, H, t);
+    const blobs = findBlobs(img, W, H, CFG.maxAreaFrac * W * Hfull);
+    const reds = blobs.filter(b => b.color === 'red'), greens = blobs.filter(b => b.color === 'green');
+    const ev = [], used = new Set();
+    for (const tr of tracks) {
+      tr.frames++;
+      let best = -1, bd = 1e9;
+      reds.forEach((b, i) => {
+        if (used.has(i) || b.d / tr.d < 0.5 || b.d / tr.d > 2) return;
+        const dd = Math.hypot(b.x - tr.x, b.y - tr.y);
+        if (dd <= tol(tr.d) && dd < bd) { best = i; bd = dd; }
+      });
+      if (best >= 0) {
+        used.add(best); const b = reds[best];
+        tr.x += 0.3 * (b.x - tr.x); tr.y += 0.3 * (b.y - tr.y); tr.d += 0.3 * (b.d - tr.d); tr.s += 0.3 * (b.s - tr.s);
+        tr.last = t; tr.hits++;
+      }
+    }
+    if (t >= coolUntil) reds.forEach((b, i) => {
+      if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], gpos: null, gfirst: null, glast: null});
+    });
+    tracks = tracks.filter(tr => {
+      if (!tr.armed) {
+        if (t - tr.last > CFG.dropUnarmed) return false;
+        if (t - tr.first >= CFG.armTime && tr.hits / tr.frames >= CFG.armRatio) tr.armed = true;
+      } else if (t - tr.last > CFG.trackTtl) return false;
+      return true;
+    });
+    let fired = null;
+    for (const tr of tracks) {
+      const near = greens.filter(b => inWin(tr, b)), tl = tol(tr.d);
+      if (tr.last === t) {
+        for (const b of near) {
+          const k = tr.known.find(k => Math.hypot(k[0] - b.x, k[1] - b.y) <= tl);
+          if (!k) tr.known.push([b.x, b.y, 1]); else { k[0] = b.x; k[1] = b.y; k[2]++; }
+        }
+        tr.gpos = tr.gfirst = tr.glast = null;
+        continue;
+      }
+      if (!tr.armed) continue;
+      const fresh = near.filter(b => sameHead(tr, b) && !tr.known.some(k => k[2] >= CFG.knownFrames && Math.hypot(k[0] - b.x, k[1] - b.y) <= tl));
+      let cand = null;
+      if (!tr.gpos) { for (const b of fresh) if (!cand || b.area > cand.area) cand = b; }
+      else {
+        for (const b of fresh) if (!cand || Math.hypot(b.x - tr.gpos[0], b.y - tr.gpos[1]) < Math.hypot(cand.x - tr.gpos[0], cand.y - tr.gpos[1])) cand = b;
+        if (cand && Math.hypot(cand.x - tr.gpos[0], cand.y - tr.gpos[1]) > tl) cand = null;
+      }
+      if (cand) { if (!tr.gpos) { tr.gpos = [cand.x, cand.y]; tr.gfirst = t; } tr.glast = t; }
+      else if (tr.gpos && t - tr.glast > CFG.greenGap) tr.gpos = tr.gfirst = tr.glast = null;
+      if (tr.gfirst !== null && t - tr.gfirst >= CFG.greenTime && t - tr.last >= CFG.offTime) {
+        const vt = tracks.find(o => o !== tr && o.armed && t - o.last <= CFG.vetoFresh &&
+          o.y <= tr.y + CFG.vetoBelow * tr.d && o.d >= CFG.vetoSize * tr.d && o.s >= Math.min(CFG.vetoS, tr.s - 15));
+        const veto = !!vt;
+        const moving = speed == null ? motion > CFG.stillMax : (speed >= CFG.stopSpeed || motion > CFG.shakeMax);
+        const why = tr.last - tr.first < CFG.minRed ? 'red<3s' : moving ? 'moving' + motion.toFixed(1) + (speed == null ? '' : ' v' + speed.toFixed(1)) : veto ? 'bigger red still on' : '';
+        if (!why) { fired = tr; break; }
+        ev.push({type: 'skip', t, why, at: [tr.x, tr.y, tr.d, tr.s].map(Math.round), by: vt ? [vt.x, vt.y, vt.d, vt.s].map(Math.round) : null});
+        tr.gpos = tr.gfirst = tr.glast = null; tr.armed = false; tr.first = t; tr.hits = 1; tr.frames = 1;
+      }
+    }
+    if (fired) {
+      ev.push({type: 'green', t, m: +motion.toFixed(2), at: [fired.x, fired.y, fired.d].map(Math.round)});
+      tracks = []; coolUntil = t + CFG.cooldown; lastGo = t;
+    }
+    // 畫面上只框一顆「主燈」：亮著的已確認紅燈裡最高的那顆（號誌在上面，前車尾燈在下面）
+    let main = null;
+    for (const tr of tracks) if (tr.armed && t - tr.last <= CFG.vetoFresh && (!main || tr.y < main.y)) main = tr;
+    return {ev, lastGo, main: main && {x: main.x, y: main.y, d: main.d}};
+  }
+
+  onmessage = e => {
+    const m = e.data;
+    if (m.reset) { tracks = []; coolUntil = -Infinity; lastGo = null; mPrev = null; mHist = []; return; }
+    const a = performance.now();
+    const r = update(new Uint8ClampedArray(m.buf), m.W, m.H, m.Hfull, m.t, m.speed);
+    r.ms = performance.now() - a; r.id = m.id;
+    postMessage(r);
+  };
+}
+
+const worker = new Worker(URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], {type: 'text/javascript'})));
+
+// ---------- 主畫面 ----------
+const PROC_W = 1280, TOP_LAND = 0.85, TOP_PORT = 0.5;   // 直拿時下半部是儀表板和反光（夜測），不看
+const v = document.getElementById('v'), c = document.getElementById('c'), ctx = c.getContext('2d');
+const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});
+const bar = document.getElementById('bar'), flash = document.getElementById('flash');
+let W = 0, H = 0, running = false, audio = null, busy = false, reqId = 0, state = {lastGo: null, main: null};
+let pending = null;
+
+// 丟一格給背景執行緒；回傳 Promise（結果）
+function submit(t) {
+  const nw = Math.min(PROC_W, v.videoWidth), nh = Math.round(v.videoHeight * nw / v.videoWidth);
+  if (nw !== W || nh !== H) { W = work.width = c.width = nw; H = work.height = c.height = nh; }
+  wctx.drawImage(v, 0, 0, W, H);
+  const hh = Math.floor(H * (H > W ? TOP_PORT : TOP_LAND));
+  const img = wctx.getImageData(0, 0, W, hh);
+  const id = ++reqId;
+  busy = true;
+  return new Promise(res => {
+    pending = r => { busy = false; res(r); };
+    const sp = gps.v != null && performance.now() - gps.at < 4000 ? gps.v : null;
+    worker.postMessage({id, buf: img.data.buffer, W, H: hh, Hfull: H, t, speed: v.srcObject ? sp : null}, [img.data.buffer]);
+  });
+}
+worker.onmessage = e => { if (pending && e.data.id === reqId) { const p = pending; pending = null; p(e.data); } };
+
+function now() { return v.srcObject ? performance.now() / 1000 : v.currentTime; }
+function draw() {
+  const t = now();
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (state.main) {
+    const {x, y, d} = state.main;
+    ctx.lineWidth = Math.max(3, d * 0.12); ctx.strokeStyle = '#ff453a';
+    ctx.beginPath(); ctx.arc(x, y, d * 1.6, 0, Math.PI * 2); ctx.stroke();
+  }
+  let m, bg;
+  const go = state.lastGo !== null && t >= state.lastGo && t - state.lastGo < 3;
+  if (go) { m = '綠燈了！請自己確認路況再起步'; bg = 'rgba(36,160,70,.95)'; }
+  else if (state.main) { m = '看到紅燈，等轉綠'; bg = 'rgba(200,40,40,.9)'; }
+  else { m = '找紅燈中…'; bg = 'rgba(44,44,46,.85)'; }
+  if (bar.textContent !== m) { bar.textContent = m; bar.style.background = bg; }
+  flash.classList.toggle('on', go && t - state.lastGo < 1.5);
+}
+
+function loop() {
+  if (!running) return;
+  if (v.readyState >= 2 && v.videoWidth && !busy) {
+    submit(now()).then(r => {
+      if (r.ev.some(e => e.type === 'green')) beep();
+      state = r;
+    });
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ---------- 聲音、震動、螢幕不關 ----------
+function beep() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audio.currentTime;
+    for (let k = 0; k < 3; k++) {
+      const o = audio.createOscillator(), gn = audio.createGain();
+      o.frequency.value = 1800; o.connect(gn); gn.connect(audio.destination);
+      gn.gain.setValueAtTime(0.0001, t0 + k * 0.22);
+      gn.gain.exponentialRampToValueAtTime(0.6, t0 + k * 0.22 + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + k * 0.22 + 0.15);
+      o.start(t0 + k * 0.22); o.stop(t0 + k * 0.22 + 0.16);
+    }
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 200]);
+}
+function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+let lock = null;
+async function wake() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+
+// ---------- 畫面切換 ----------
+function show(id) { for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === id); }
+function stopAll() {
+  running = false;
+  if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+  v.pause();
+  if (lock) { lock.release().catch(() => {}); lock = null; }
+}
+function reset() {
+  worker.postMessage({reset: 1}); state = {lastGo: null, main: null};
+  busy = false; pending = null;
+}
+
+const splash = document.getElementById('splash');
+function toHome() { if (!splash.classList.contains('on')) return; splash.classList.add('out'); setTimeout(() => { show('home'); splash.classList.remove('out'); }, 450); }
+splash.addEventListener('pointerdown', toHome);
+setTimeout(toHome, 2400);
+
+let camOn = false;
+// GPS 車速：判斷車子停了沒（比看畫面準；沒授權或沒訊號就退回看畫面）
+const gps = {v: null, at: 0, id: null};
+function startGps() {
+  if (!navigator.geolocation || gps.id !== null) return;
+  try {
+    gps.id = navigator.geolocation.watchPosition(p => {
+      const sp = p.coords.speed;
+      if (sp != null && sp >= 0) { gps.v = sp; gps.at = performance.now(); }
+    }, () => {}, {enableHighAccuracy: true, maximumAge: 1000});
+  } catch (e) {}
+}
+function stopGps() { if (gps.id !== null) { navigator.geolocation.clearWatch(gps.id); gps.id = null; gps.v = null; } }
+async function startCam() {
+  const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
+  v.srcObject = st; await v.play();
+}
+document.getElementById('start').onclick = async () => {
+  unlockAudio(); wake(); show('run'); reset(); startGps();
+  try { await startCam(); camOn = true; running = true; requestAnimationFrame(loop); }
+  catch (e) { bar.textContent = '打不開鏡頭：請允許這個網頁使用相機（' + e.name + '）'; bar.style.background = 'rgba(128,80,0,.9)'; }
+};
+document.getElementById('back').onclick = () => { camOn = false; stopAll(); stopGps(); show('home'); };
+// 手機系統規定：切到別的 App 或關螢幕，網頁的鏡頭會被停掉（iPhone 連正式 App 也一樣）。回來時自動接回。
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !running) return;
+  wake(); unlockAudio(); reset();
+  try {
+    if (camOn && (!v.srcObject || v.srcObject.getVideoTracks().every(t => t.readyState === 'ended'))) await startCam();
+    else await v.play();
+  } catch (e) {}
+  requestAnimationFrame(loop);
+});
+
+// ---------- 電腦上自動驗證用（一格一格跳著跑） ----------
+async function runOffline(url, t0, t1, fps) {
+  stopAll(); reset();
+  if (!url.startsWith('blob:')) url = URL.createObjectURL(await (await fetch(url)).blob());
+  v.src = url; v.pause();
+  await new Promise(r => { v.onloadeddata = r; });
+  const seek = s => new Promise(r => { v.onseeked = r; v.currentTime = s; });
+  const ev = [], end = Math.min(t1 || 1e9, v.duration - 0.05), dt = 1 / (fps || 12);
+  let ms = 0, n = 0;
+  for (let t = t0 || 0; t <= end; t += dt) {
+    await seek(t);
+    const r = await submit(t);
+    ms += r.ms; n++;
+    for (const e of r.ev) ev.push(e.type === 'green' ? `GO ${e.t.toFixed(2)} m=${e.m} at=${e.at}` : `skip ${e.t.toFixed(2)} ${e.why} at=${e.at} by=${e.by}`);
+  }
+  return {size: [W, H], greens: ev, msPerFrame: +(ms / n).toFixed(1)};
+}
+window.GA = {runOffline};
+
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>
