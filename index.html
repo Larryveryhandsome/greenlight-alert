@@ -139,7 +139,7 @@ function workerMain() {
     armTime: 1.0, armRatio: 0.8, dropUnarmed: 0.5, offTime: 0.25, greenTime: 0.3, greenGap: 0.2, trackTtl: 15, cooldown: 5,
     matchK: 0.8, winSide: 8, winUp: 2, winDown: 8, sizeRatio: [0.4, 2.5], knownFrames: 3,
     headSide: 3.5, headDown: 3.5, headSlack: 0.8, minRed: 3.0, stillMax: 1.15, stopSpeed: 1.5, shakeMax: 5,   // 有 GPS 車速就用車速判斷停車（<1.5 m/s）；沒有才用畫面變動   // stillMax：畫面變動÷對比（晚上暗也準）
-    offMax: 1.5, armSize: 3.5, motionTrim: 0.7, knownGap: 50, vetoWide: 1.8, mergeK: 2.5,   // 12/17 雨天：綠燈要在紅燈熄後 1.5 秒內出現（不然是招牌、不是轉燈）；確認過的紅燈被雨糊大小變 3.5 倍內仍算同一顆；畫面變動只取變化最小的七成格子（雨刷那條不算）；mergeK：小紅燈被包在 2.5 倍大以上的紅塊裡仍算亮著（雨夜光暈糊在一起）
+    offMax: 1.5, armSize: 3.5, motionTrim: 0.7, knownGap: 50, vetoWide: 1.8, mergeK: 2.5, driftWin: 2, driftK: 1.2,   // 12/17 雨天：綠燈要在紅燈熄後 1.5 秒內出現（不然是招牌、不是轉燈）；確認過的紅燈被雨糊大小變 3.5 倍內仍算同一顆；畫面變動只取變化最小的七成格子（雨刷那條不算）；mergeK：小紅燈被包在 2.5 倍大以上的紅塊裡仍算亮著（雨夜光暈糊在一起）
     vetoBelow: 2.0, vetoSize: 1.3, vetoFresh: 0.4, vetoS: 135,   // 否決：亮著（0.4 秒內看過）、不比觸發燈低 2 個燈徑以上（排除前車尾燈）、明顯比較大（≥1.3 倍）、夠鮮豔（飽和度 ≥135 或跟觸發燈差 15 內；白天紅招牌約 118、號誌約 150）的紅燈
   };
 
@@ -275,7 +275,8 @@ function workerMain() {
   };
   const sameHead = (tr, b) => {
     const dx = (b.x - tr.x) / tr.d, dy = (b.y - tr.y) / tr.d, k = CFG.headSlack;
-    return (Math.abs(dy) <= k && Math.abs(dx) <= CFG.headSide) || (Math.abs(dx) <= k && dy >= -CFG.headDown && dy <= CFG.headDown);
+    // 店長 12/17：台灣號誌橫的紅在左、綠在右；直的紅在上、綠在下 → 綠光在紅燈左邊或上面就不是同一組燈的轉綠
+    return (Math.abs(dy) <= k && dx >= -k && dx <= CFG.headSide) || (Math.abs(dx) <= k && dy >= -k && dy <= CFG.headDown);
   };
 
   function update(img, W, H, Hfull, t, speed) {
@@ -296,6 +297,7 @@ function workerMain() {
         used.add(best); const b = reds[best];
         tr.x += 0.3 * (b.x - tr.x); tr.y += 0.3 * (b.y - tr.y); tr.d += 0.3 * (b.d - tr.d); tr.s += 0.3 * (b.s - tr.s); tr.ar += 0.3 * (b.ar - tr.ar);
         tr.last = t; tr.hits++;
+        tr.path.push([t, b.x, b.y]); while (t - tr.path[0][0] > CFG.driftWin) tr.path.shift();
       }
     }
     // 晚上下雨：號誌紅燈的光暈常跟下面的車尾燈糊成一大塊紅。已經單獨認出過的小紅燈，被包在大很多的紅塊裡＝還亮著
@@ -304,7 +306,7 @@ function workerMain() {
       if (reds.some(b => b.d >= CFG.mergeK * tr.d && Math.abs(b.x - tr.x) <= b.w / 2 && Math.abs(b.y - tr.y) <= b.h / 2)) { tr.last = t; tr.hits++; }
     }
     if (t >= coolUntil) reds.forEach((b, i) => {
-      if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, ar: b.ar, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], gpos: null, gfirst: null, glast: null});
+      if (!used.has(i)) tracks.push({x: b.x, y: b.y, d: b.d, s: b.s, ar: b.ar, first: t, last: t, hits: 1, frames: 1, armed: false, known: [], path: [[t, b.x, b.y]], gpos: null, gfirst: null, glast: null});
     });
     tracks = tracks.filter(tr => {
       if (!tr.armed) {
@@ -343,7 +345,10 @@ function workerMain() {
           (o.y <= tr.y || o.ar <= CFG.vetoWide));   // 比較低又扁長的是前車第三煞車燈，不是號誌
         const veto = !!vt;
         const moving = speed == null ? motion > CFG.stillMax : (speed >= CFG.stopSpeed || shake > CFG.shakeMax);
-        const why = tr.last - tr.first < CFG.minRed ? 'red<3s' : moving ? 'moving' + (speed == null ? motion : shake).toFixed(1) + (speed == null ? '' : ' v' + speed.toFixed(1)) : veto ? 'bigger red still on' : '';
+        // 店長 12/17：號誌不會左右跑，會跑的紅燈是車（或車子其實在走）。紅燈熄掉前 2 秒內位置漂超過 driftK 個燈徑就不算
+        const pl = tr.path[tr.path.length - 1];
+        const drift = Math.max(...tr.path.map(q => Math.hypot(q[1] - pl[1], q[2] - pl[2]))) / Math.max(tr.d, 6);
+        const why = tr.last - tr.first < CFG.minRed ? 'red<3s' : drift > CFG.driftK ? 'red moved' + drift.toFixed(1) : moving ? 'moving' + (speed == null ? motion : shake).toFixed(1) + (speed == null ? '' : ' v' + speed.toFixed(1)) : veto ? 'bigger red still on' : '';
         if (!why) { fired = tr; break; }
         ev.push({type: 'skip', t, why, at: [tr.x, tr.y, tr.d, tr.s].map(Math.round), by: vt ? [vt.x, vt.y, vt.d, vt.s].map(Math.round) : null});
         tr.gpos = tr.gfirst = tr.glast = null; tr.armed = false; tr.first = t; tr.hits = 1; tr.frames = 1;
