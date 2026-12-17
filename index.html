@@ -107,7 +107,7 @@
     <div class="hp" aria-hidden="true"><input type="text" id="suHp" tabindex="-1" autocomplete="off"></div>
     <label class="agree"><input type="checkbox" id="suOk">我同意下面的個資說明，Email 只用來通知開賣。</label>
     <details><summary>個資說明（點開看）</summary>
-      蒐集者：紅綠燈神器（個人開發專案）。目的：通知小盒子開賣、募資上線（最多寄 3 封）。蒐集項目：Email、你選的需求。期間：到募資結束後 6 個月，或你取消為止，期滿刪除。地區與對象：只存在我們自己的電腦，不提供給任何第三方。你的權利：可以隨時在這裡按「取消登記」刪除，也可以要求查詢或更正。不填也沒關係：手機版照常免費使用，只是收不到開賣通知。
+      蒐集者：紅綠燈神器（個人開發專案）。目的：通知小盒子開賣、募資上線（最多寄 3 封）。蒐集項目：Email、你選的需求。期間：到募資結束後 6 個月，或你取消為止，期滿刪除。地區與對象：只存在我們自己的電腦，不提供給任何第三方。你的權利：可以隨時用當初登記的手機在這裡按「取消登記」刪除，或按開賣通知信裡的取消連結。不填也沒關係：手機版照常免費使用，只是收不到開賣通知。
     </details>
     <button id="suBtn" type="submit">開賣時通知我</button>
     <div id="suMsg" role="status"></div>
@@ -510,6 +510,9 @@ window.GA = {runOffline};
   const API = (h === 'greenlight.zengzhisui.com' || h === '127.0.0.1' || h === 'localhost') ? '/api/notify' : 'https://greenlight.zengzhisui.com/api/notify';
   const $ = id => document.getElementById(id), msg = $('suMsg'), btn = $('suBtn');
   let removing = false;
+  // 取消碼：登記時伺服器發給這支手機，取消時要帶，別人不能幫你取消
+  let keys = {}; try { keys = JSON.parse(localStorage.getItem('gaNotifyKeys') || '{}') || {}; } catch (e) {}
+  const saveKeys = () => { try { localStorage.setItem('gaNotifyKeys', JSON.stringify(keys)); } catch (e) {} };
   const show = (t, ok) => { msg.textContent = t; msg.className = ok ? 'ok' : 'err'; };
   $('suMode').onclick = () => {
     removing = !removing;
@@ -527,9 +530,11 @@ window.GA = {runOffline};
     btn.disabled = true;
     try {
       const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ act: removing ? 'remove' : 'add', email, want: w ? w.value : '', consent: $('suOk').checked, hp: $('suHp').value }) });
+        body: JSON.stringify({ act: removing ? 'remove' : 'add', email, want: w ? w.value : '', consent: $('suOk').checked, hp: $('suHp').value, key: keys[email.toLowerCase()] || '' }) });
       const d = await r.json();
       show(d.msg, d.ok);
+      if (d.ok && d.key) { keys[email.toLowerCase()] = d.key; saveKeys(); }
+      if (d.ok && removing) { delete keys[email.toLowerCase()]; saveKeys(); }
       if (d.ok) { $('suEmail').value = ''; if (!removing) btn.textContent = '已登記 ✓'; }
     } catch (err) {
       show('現在連不上，請確認有網路，或直接到 greenlight.zengzhisui.com 登記。');
