@@ -56,6 +56,25 @@
   #flash.on{opacity:1}
   #tools{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
   #tools button{flex:1;font-size:16px;font-weight:700;padding:14px 8px;border:1px solid var(--line);border-radius:14px;background:rgba(44,44,46,.8);color:#f5f5f7;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  /* 開賣通知登記 */
+  #signup{margin:6px 0 22px;padding:18px;border-radius:18px;background:linear-gradient(160deg,rgba(48,209,88,.14),rgba(48,209,88,.03));border:1px solid rgba(48,209,88,.35)}
+  #signup h2{margin:0 0 4px;font-size:20px}
+  #signup p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#c7c7cc}
+  #signup input[type=email]{width:100%;font-size:17px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#111;color:#f5f5f7}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chips label{flex:1 1 auto;min-width:88px;text-align:center;font-size:14px;padding:9px 8px;border-radius:999px;border:1px solid var(--line);background:#111;color:#d1d1d6}
+  .chips input{display:none}
+  .chips label:has(input:checked){border-color:var(--g);color:#fff;background:rgba(48,209,88,.2)}
+  .agree{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#a1a1a6;margin:4px 0 12px}
+  .agree input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--g)}
+  #signup details{font-size:12px;line-height:1.6;color:#8e8e93;margin:-4px 0 12px}
+  #signup summary{color:#64d2ff;cursor:pointer}
+  #suBtn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;color:#000;background:var(--g)}
+  #suBtn:disabled{opacity:.5}
+  #suMsg{min-height:20px;margin-top:10px;font-size:14px;text-align:center}
+  #suMsg.ok{color:var(--g)}#suMsg.err{color:var(--r)}
+  #suMode{display:block;margin-top:8px;text-align:center;font-size:13px;color:#8e8e93;background:none;border:0;width:100%;text-decoration:underline}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   #note{position:absolute;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));font-size:12px;color:#d1d1d6;text-align:center;text-shadow:0 0 4px #000}
 </style>
 </head>
@@ -76,7 +95,25 @@
     <div class="step"><div class="num">2</div><div><b>出發前按一次「開始使用」</b><span>之後不用碰手機，畫面保持亮著就好。</span></div></div>
     <div class="step"><div class="num">3</div><div><b>紅燈轉綠，嗶一聲</b><span>每個路口自動接著看，不用重新設定。</span></div></div>
   </div>
-  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。所有畫面和位置只在你的手機上處理，不上傳。</p>
+  <form id="signup" novalidate>
+    <h2>📦 小盒子版開發中</h2>
+    <p>不用手機、貼在擋風玻璃下就能用的小盒子正在打樣。留 Email，<b>開賣或募資上線時通知你</b>，不會寄廣告。</p>
+    <input type="email" id="suEmail" placeholder="你的 Email" autocomplete="email" inputmode="email" maxlength="254" required>
+    <div class="chips" id="suWant">
+      <label><input type="radio" name="want" value="box1">我要一台</label>
+      <label><input type="radio" name="want" value="box2">要兩台以上</label>
+      <label><input type="radio" name="want" value="look">先看看</label>
+    </div>
+    <div class="hp" aria-hidden="true"><input type="text" id="suHp" tabindex="-1" autocomplete="off"></div>
+    <label class="agree"><input type="checkbox" id="suOk">我同意下面的個資說明，Email 只用來通知開賣。</label>
+    <details><summary>個資說明（點開看）</summary>
+      蒐集者：紅綠燈神器（個人開發專案）。目的：通知小盒子開賣、募資上線（最多寄 3 封）。蒐集項目：Email、你選的需求。期間：到募資結束後 6 個月，或你取消為止，期滿刪除。地區與對象：只存在我們自己的電腦，不提供給任何第三方。你的權利：可以隨時在這裡按「取消登記」刪除，也可以要求查詢或更正。不填也沒關係：手機版照常免費使用，只是收不到開賣通知。
+    </details>
+    <button id="suBtn" type="submit">開賣時通知我</button>
+    <div id="suMsg" role="status"></div>
+    <button id="suMode" type="button">我要取消登記</button>
+  </form>
+  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。所有畫面和位置只在你的手機上處理，不上傳。（只有你自己在上面填的 Email 會送出。）</p>
 </div>
 
 <div id="run" class="scr">
@@ -464,6 +501,42 @@ async function runOffline(url, t0, t1, fps) {
 }
 window.GA = {runOffline};
 
+</script>
+<script>
+// 開賣通知登記：網域版送自己的 /api/notify；GitHub 備援版、離線檔送到網域
+(function () {
+  const f = document.getElementById('signup'); if (!f) return;
+  const h = location.hostname;
+  const API = (h === 'greenlight.zengzhisui.com' || h === '127.0.0.1' || h === 'localhost') ? '/api/notify' : 'https://greenlight.zengzhisui.com/api/notify';
+  const $ = id => document.getElementById(id), msg = $('suMsg'), btn = $('suBtn');
+  let removing = false;
+  const show = (t, ok) => { msg.textContent = t; msg.className = ok ? 'ok' : 'err'; };
+  $('suMode').onclick = () => {
+    removing = !removing;
+    btn.textContent = removing ? '取消登記，刪除我的 Email' : '開賣時通知我';
+    $('suMode').textContent = removing ? '回到登記' : '我要取消登記';
+    $('suWant').style.display = f.querySelector('.agree').style.display = f.querySelector('details').style.display = removing ? 'none' : '';
+    show('', true);
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const email = $('suEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show('Email 格式好像不對，再檢查一下。');
+    if (!removing && !$('suOk').checked) return show('請先勾選同意個資說明。');
+    const w = f.querySelector('input[name=want]:checked');
+    btn.disabled = true;
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ act: removing ? 'remove' : 'add', email, want: w ? w.value : '', consent: $('suOk').checked, hp: $('suHp').value }) });
+      const d = await r.json();
+      show(d.msg, d.ok);
+      if (d.ok) { $('suEmail').value = ''; if (!removing) btn.textContent = '已登記 ✓'; }
+    } catch (err) {
+      show('現在連不上，請確認有網路，或直接到 greenlight.zengzhisui.com 登記。');
+    }
+    btn.disabled = false;
+  };
+})();
 </script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
