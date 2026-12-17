@@ -385,7 +385,8 @@ function beep() {
   } catch (e) {}
   if (navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 200]);
 }
-function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+// iPhone 開靜音（側邊鈕）時網頁聲音預設會被關掉、也不會震動 → 宣告成「播放」類聲音，靜音模式照樣嗶（iOS 17 起支援）
+function unlockAudio() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
 let lock = null;
 async function wake() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
