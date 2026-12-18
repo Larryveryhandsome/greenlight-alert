@@ -46,6 +46,8 @@
   .num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#2c2c2e}
   .step b{display:block;font-size:17px}
   .step span{font-size:14px;color:#a1a1a6}
+  .try{margin:14px 0 0;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:15px;line-height:1.6;color:#d1d1d6}
+  .askBtn{display:block;margin:0 0 14px;padding:15px;border-radius:14px;font-size:17px;font-weight:800;text-align:center;text-decoration:none;color:#000;background:var(--g)}
   .fine{font-size:13px;line-height:1.6;color:#8e8e93;border-top:1px solid var(--line);padding-top:14px}
   /* 鏡頭畫面 */
   #run{background:#000}
@@ -69,7 +71,7 @@
   .agree input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--g)}
   #signup details{font-size:12px;line-height:1.6;color:#8e8e93;margin:-4px 0 12px}
   #signup summary{color:#64d2ff;cursor:pointer}
-  #suBtn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;color:#000;background:var(--g)}
+  #suBtn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;color:#f5f5f7;background:#2c2c2e}
   #suBtn:disabled{opacity:.5}
   #suMsg{min-height:20px;margin-top:10px;font-size:14px;text-align:center}
   #suMsg.ok{color:var(--g)}#suMsg.err{color:var(--r)}
@@ -107,14 +109,17 @@
   <h1>等紅燈，<br>不用一直盯著。</h1>
   <p class="lead">手機固定好、對著前方，按一次開始就不用再碰。<b>停紅燈時自動找紅燈，轉綠的那一下嗶一聲。</b>不確定就不叫。</p>
   <button class="cta" id="start">開始使用</button>
+  <p class="try"><b>這是測試版。</b>使用時手機要一直開著對著前方，所以<b>家裡有舊手機最適合</b>。我們想做的是不佔手機的小盒子，先用網頁測準不準。</p>
   <div class="steps">
     <div class="step"><div class="num">1</div><div><b>手機固定好</b><span>橫放或直放都可以，前方號誌要在畫面裡。</span></div></div>
     <div class="step"><div class="num">2</div><div><b>出發前按一次「開始使用」</b><span>之後不用碰手機，畫面保持亮著就好。</span></div></div>
     <div class="step"><div class="num">3</div><div><b>紅燈轉綠，嗶一聲</b><span>每個路口自動接著看，不用重新設定。</span></div></div>
   </div>
   <form id="signup" novalidate>
-    <h2>📦 小盒子版規劃中</h2>
-    <p>我們在規劃不用手機、貼在擋風玻璃下就能用的小盒子，還沒開始做，想要的人夠多才會做。留 Email，<b>開賣或募資上線時通知你</b>，不會寄廣告。</p>
+    <h2>📦 不佔手機的小盒子，你會想要嗎？</h2>
+    <p>貼在擋風玻璃，轉綠就嗶一聲。還在規劃中、還沒開始做，想先聽你的意見。用點的，大約 1 分鐘，不用留資料。</p>
+    <a class="askBtn" href="https://greenlight.zengzhisui.com/ask.html?f=home">填意見表</a>
+    <p>只想等消息的話，留 Email 就好，<b>開賣或募資上線時通知你</b>，不會寄廣告。</p>
     <input type="email" id="suEmail" placeholder="你的 Email" autocomplete="email" inputmode="email" maxlength="254" required>
     <div class="chips" id="suWant">
       <label><input type="radio" name="want" value="box1">我要一台</label>
@@ -142,7 +147,7 @@
     <button class="wide" id="hpGone" type="button">刪掉我送過的片段</button>
     <div id="hpMsg" role="status"></div>
   </section>
-  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。畫面和位置都在你的手機上處理，<b>不會自動上傳</b>。只有你自己填的 Email，和你打開「幫忙讓它更準」後親手按送出的片段，才會傳給我們。</p>
+  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。畫面和位置都在你的手機上處理，<b>不會自動上傳</b>。只有你自己填的意見表、Email，和你打開「幫忙讓它更準」後親手按送出的片段，才會傳給我們。</p>
 </div>
 
 <div id="run" class="scr">

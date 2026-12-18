@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>綠燈提醒小盒子：想聽你的意見</title>
+<meta name="description" content="紅燈轉綠就嗶一聲、不佔手機的小盒子，你會想要嗎？用點的，大約 1 分鐘，不用留資料。">
+<meta property="og:title" content="綠燈提醒小盒子，你會想要嗎？">
+<meta property="og:description" content="還沒開始做，想先聽大家的意見。用點的，大約 1 分鐘，不用留資料。">
+<meta property="og:image" content="https://greenlight.zengzhisui.com/demo.jpg">
+<meta property="og:url" content="https://greenlight.zengzhisui.com/ask.html">
+<meta name="theme-color" content="#000000">
+<style>
+  :root{--g:#30d158;--r:#ff6961;--line:rgba(255,255,255,.16)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#000;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+  main{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+  h1{margin:0 0 10px;font-size:29px;line-height:1.25}
+  .lead{margin:0 0 22px;font-size:17px;color:#c7c7cc}
+  fieldset{border:0;margin:0 0 14px;padding:16px;border-radius:18px;background:#141416}
+  fieldset.miss{outline:2px solid var(--r)}
+  legend{float:left;width:100%;padding:0;margin:0 0 10px;font-size:18px;font-weight:700}
+  legend small{font-size:14px;font-weight:400;color:#a1a1a6}
+  .o{clear:both;display:flex;flex-wrap:wrap;gap:8px}
+  .o label{position:relative;display:flex;align-items:center;min-height:46px;padding:9px 15px;font-size:16px;border-radius:14px;border:1px solid var(--line);background:#1f1f22}
+  .o input{position:absolute;opacity:0;width:1px;height:1px}
+  .o label:has(input:checked){border-color:var(--g);background:rgba(48,209,88,.24)}
+  .o label:has(input:focus-visible){outline:2px solid #64d2ff}
+  textarea,input[type=email]{clear:both;width:100%;font:inherit;font-size:17px;color:#f5f5f7;background:#1f1f22;border:1px solid var(--line);border-radius:12px;padding:12px}
+  button,.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:inherit;font-size:18px;font-weight:800;color:#000;background:var(--g);text-align:center;text-decoration:none}
+  button:disabled{opacity:.5}
+  .btn.b{margin-top:12px;background:#2c2c2e;color:#f5f5f7}
+  .fine{font-size:14px;color:#a1a1a6}
+  .msg{min-height:24px;margin:10px 0;text-align:center;font-size:16px}
+  .err{color:var(--r)}.ok{color:var(--g)}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .ag{display:flex;gap:8px;margin:12px 0;font-size:14px;color:#c7c7cc}.ag input{width:20px;height:20px;flex:none;accent-color:var(--g)}
+  details{font-size:13px;color:#a1a1a6;margin-bottom:12px}summary{color:#64d2ff;font-size:14px}
+  .card{padding:18px;border-radius:18px;background:#141416;margin:0 0 14px}.card h2{margin:0 0 6px;font-size:20px}.card p{margin:0 0 12px;color:#c7c7cc}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div id="ask">
+  <h1>綠燈就嗶一聲的小盒子，你會想要嗎？</h1>
+  <p class="lead">貼在擋風玻璃，停紅燈時幫你看號誌，轉綠就嗶一聲，不佔你的手機。<b>還沒開始做</b>，想先聽你怎麼想，覺得不需要也請直說。它只是輔助提醒，不保證每次都叫。<br>用點的，大約 1 分鐘，不用留資料。</p>
+  <form id="f" novalidate>
+    <div id="qs"></div>
+    <fieldset><legend>還有什麼想說的？<small>（選填，請不要寫電話、姓名）</small></legend><textarea id="txt" rows="3" maxlength="300" aria-label="還有什麼想說的"></textarea></fieldset>
+    <div class="hp" aria-hidden="true"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>
+    <button id="go" type="submit">送出意見</button>
+    <div class="msg" id="m" role="status"></div>
+    <p class="fine">匿名填寫。我們只存你的答案、日期、你從哪個連結來的，不存姓名、電話、IP。用來決定這個產品要不要做、怎麼做；統計數字之後可能會公開，你寫的話不會直接拿去公開。因為認不出哪一份是你的，送出後沒辦法單獨刪除。請停好車再填。</p>
+  </form>
+</div>
+<div id="done" hidden>
+  <h1>收到了，謝謝你 🙏</h1>
+  <p class="lead">你的意見會直接影響這個東西做不做。</p>
+  <form class="card" id="nf" novalidate>
+    <h2>真的做出來，要通知你嗎？</h2>
+    <p>選填。現在不用付錢，Email 另外存，跟剛剛的答案對不起來。</p>
+    <input type="email" id="em" placeholder="你的 Email" autocomplete="email" inputmode="email" maxlength="254" aria-label="你的 Email">
+    <label class="ag"><input type="checkbox" id="ok">我同意下面的個資說明，Email 只用來通知開賣。</label>
+    <details><summary>個資說明（點開看）</summary>蒐集者：紅綠燈神器（個人開發專案）。目的：通知小盒子開賣、募資上線（最多寄 3 封）。蒐集項目：Email。期間：到募資結束後 6 個月，或你取消為止，期滿刪除。地區與對象：只存在我們自己的電腦，不提供給任何第三方。你的權利：可以隨時用這支手機到首頁按「我要取消登記」刪除，或按開賣通知信裡的取消連結。不填也沒關係。</details>
+    <button id="nb" type="submit">做出來通知我</button>
+    <div class="msg" id="nm" role="status"></div>
+  </form>
+  <div class="card">
+    <h2>想先試試準不準？</h2>
+    <p>現在有免費的網頁測試版，使用時手機要一直開著對著前方，所以家裡有舊手機最適合。</p>
+    <a class="btn b" href="./">打開網頁測試版</a>
+  </div>
+</div>
+</main>
+<script>
+(function () {
+  const Q = [
+    ['drive', '你多常開車？', 0, [['day', '幾乎每天'], ['week', '一週幾天'], ['some', '偶爾'], ['no', '不開車']]],
+    ['late', '最近一個月，有沒有綠燈了才發現，或被後車按喇叭？', 0, [['0', '沒有'], ['1', '1～2 次'], ['3', '3 次以上'], ['x', '不記得']]],
+    ['doing', '停紅燈時，你通常在做什麼？', 1, [['look', '一直看燈'], ['front', '看前車動了沒'], ['navi', '看導航'], ['phone', '看手機'], ['kid', '顧小孩、跟車上的人講話'], ['idle', '放空想事情']]],
+    ['lead', '你的車或行車記錄器，有「前車起步提醒」嗎？', 0, [['good', '有，夠用了'], ['bad', '有，但不太夠用'], ['no', '沒有'], ['x', '不知道']]],
+    ['want', '這種綠燈提醒的小盒子，你會想用嗎？', 0, [['yes', '很想'], ['maybe', '有點想'], ['meh', '不太想'], ['no', '完全不需要']]],
+    ['form', '你比較想要哪一種？', 0, [['box', '獨立小盒子'], ['cam', '直接內建在行車記錄器'], ['app', '手機版就好'], ['none', '都不用']]],
+    ['price', '多少錢以內你會考慮買？', 0, [['0', '不會買'], ['500', '500 元'], ['1000', '1,000 元'], ['2000', '2,000 元'], ['2001', '超過 2,000 元也可以']], '還沒定價，只是想知道大家的感覺'],
+    ['worry', '你最擔心什麼？', 1, [['miss', '叫錯或沒叫'], ['wire', '要充電、拉線'], ['view', '擋到視線'], ['cost', '太貴'], ['noise', '聲音吵'], ['rely', '太依賴它、不專心'], ['none', '沒什麼擔心']]],
+    ['tried', '你用過我們的手機測試版嗎？', 0, [['no', '還沒用過'], ['ok', '用過，大多叫對'], ['bad', '用過，常叫錯或沒叫'], ['fail', '打不開或不能用']]],
+  ];
+  const $ = id => document.getElementById(id);
+  $('qs').innerHTML = Q.map(([k, t, multi, o, hint], i) => `<fieldset data-k="${k}"><legend>${i + 1}. ${t}<small>${multi ? '（可以選好幾個，也可以跳過）' : ''}${hint ? '（' + hint + '）' : ''}</small></legend><div class="o">${o.map(([v, s]) => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="${k}" value="${v}">${s}</label>`).join('')}</div></fieldset>`).join('');
+  const h = location.hostname, BASE = /^(greenlight\.zengzhisui\.com|127\.0\.0\.1|localhost)$/.test(h) ? '' : 'https://greenlight.zengzhisui.com';
+  const from = ((location.search.match(/[?&]f=([a-z0-9]{1,12})(&|$)/) || [])[1]) || '';
+  const post = async (p, d) => (await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })).json();
+  const say = (e, t, ok) => { e.textContent = t; e.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const finish = () => { $('ask').hidden = true; $('done').hidden = false; scrollTo(0, 0); };
+  try { if (localStorage.getItem('gaAsked')) finish(); } catch (e) {}
+  $('qs').addEventListener('change', e => e.target.closest('fieldset').classList.remove('miss'));
+  $('f').onsubmit = async e => {
+    e.preventDefault();
+    const a = {}; let miss = null;
+    for (const [k, , multi] of Q) {
+      const v = [...document.querySelectorAll(`input[name=${k}]:checked`)].map(x => x.value);
+      if (multi) a[k] = v; else if (v.length) a[k] = v[0];
+      else { const s = document.querySelector(`[data-k=${k}]`); s.classList.add('miss'); miss = miss || s; }
+    }
+    if (miss) { say($('m'), '還有幾題沒點到，紅框的那幾題。'); miss.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    $('go').disabled = true;
+    try {
+      const d = await post('/api/survey', { a, text: $('txt').value, from, hp: $('hp').value });
+      if (d.ok) { try { localStorage.setItem('gaAsked', '1'); } catch (x) {} finish(); } else say($('m'), d.msg);
+    } catch (x) { say($('m'), '現在連不上，答案還在，等一下再按一次。'); }
+    $('go').disabled = false;
+  };
+  $('nf').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('em').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say($('nm'), 'Email 格式好像不對，再檢查一下。');
+    if (!$('ok').checked) return say($('nm'), '請先勾選同意個資說明。');
+    $('nb').disabled = true;
+    try {
+      const d = await post('/api/notify', { act: 'add', email, want: '', consent: true, hp: '', key: '' });
+      say($('nm'), d.msg, d.ok);
+      if (d.ok && d.key) try { const k = JSON.parse(localStorage.getItem('gaNotifyKeys') || '{}') || {}; k[email.toLowerCase()] = d.key; localStorage.setItem('gaNotifyKeys', JSON.stringify(k)); } catch (x) {}
+      if (d.ok) { $('em').value = ''; $('nb').textContent = '已登記 ✓'; return; }
+    } catch (x) { say($('nm'), '現在連不上，等一下再試。'); }
+    $('nb').disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
