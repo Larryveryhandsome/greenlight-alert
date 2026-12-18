@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="紅綠燈神器">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="description" content="停紅燈不用一直盯，紅燈轉綠嗶一聲提醒。免費、不用安裝、不上傳畫面。">
+<meta name="description" content="停紅燈不用一直盯，紅燈轉綠嗶一聲提醒。免費、不用安裝、畫面不會自動上傳。">
 <meta name="theme-color" content="#000000">
 <style>
   :root{--g:#30d158;--r:#ff453a;--y:#ffd60a;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12)}
@@ -75,6 +75,23 @@
   #suMsg.ok{color:var(--g)}#suMsg.err{color:var(--r)}
   #suMode{display:block;margin-top:8px;text-align:center;font-size:13px;color:#8e8e93;background:none;border:0;width:100%;text-decoration:underline}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  /* 幫忙訓練（自願） */
+  #help{margin:0 0 22px;padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+  #help h2{margin:0 0 4px;font-size:20px}
+  #help p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#c7c7cc}
+  #help details{font-size:12px;line-height:1.6;color:#8e8e93;margin:-4px 0 12px}
+  #help summary{color:#64d2ff;cursor:pointer}
+  #help button{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;font-weight:700;color:#f5f5f7;background:#2c2c2e}
+  #help button.y{background:var(--g);color:#000;border:0}
+  #help button:disabled{opacity:.5}
+  #help .wide{display:block;width:100%;margin-top:8px}
+  #help .clip{margin:0 0 14px;padding:10px;border-radius:14px;background:#111}
+  #help .clip img{width:100%;border-radius:8px;display:block}
+  #help .clip p{margin:8px 0}
+  #help .row{display:flex;gap:8px}
+  #help .row button{flex:1;padding:12px 4px;font-size:14px}
+  #hpMsg{min-height:20px;margin-top:10px;font-size:14px;text-align:center}
+  #hpMsg.ok{color:var(--g)}#hpMsg.err{color:var(--r)}
   #note{position:absolute;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));font-size:12px;color:#d1d1d6;text-align:center;text-shadow:0 0 4px #000}
 </style>
 </head>
@@ -113,7 +130,19 @@
     <div id="suMsg" role="status"></div>
     <button id="suMode" type="button">我要取消登記</button>
   </form>
-  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。所有畫面和位置只在你的手機上處理，不上傳。（只有你自己在上面填的 Email 會送出。）</p>
+  <section id="help">
+    <h2>🙋 幫忙讓它更準（自願）</h2>
+    <p>預設是關的。打開後，只在紅燈轉綠前後（有叫、或可能漏叫）存約 8 秒畫面在你手機裡；<b>你看過、按送出才會傳給我們</b>，拿來測試和改進判斷。</p>
+    <div id="hpOff">
+      <label class="agree"><input type="checkbox" id="hpOk">我同意下面的說明，願意提供我按了送出的片段。</label>
+      <details><summary>說明（點開看）</summary>蒐集者：紅綠燈神器（個人開發專案）。<b>存什麼</b>：轉綠前後約 8 秒的前方畫面、有沒有叫、你按的對或錯、送出的日期。<b>不存</b>：聲音、位置、車速、你的 IP 或身分。畫面下半部（前車車牌、路人多在這裡）會先在手機上打馬賽克，上半部不會，<b>可能看得到店招牌、路名</b>，看得出是哪裡；送出前請自己看一下，不想給的就刪掉。<b>用途</b>：測試、訓練、改進紅綠燈判斷，包含免費版和之後可能的付費產品；不公開、不賣、不給第三方。期間：最多留 12 個月，期滿刪除。地區：經 Cloudflare 傳到我們在台灣的電腦存放。你的權利：可以查詢、複製、更正、停止使用或刪除，隨時可以關掉；用送出的那支手機按「刪掉我送過的片段」就會從電腦刪除。換了手機或有問題，到 Threads <a href="https://www.threads.com/@yilansuperrich" target="_blank" rel="noopener" style="color:#64d2ff">@yilansuperrich</a> 私訊，附大概的日期和地點，我們幫你找出來刪。還沒送的片段放在手機裡，最多 20 段，之後開車會自動換掉舊的。每段約 2–4 MB，建議連 Wi-Fi 再送。不參加也沒關係，照常免費使用。</details>
+      <button class="y wide" id="hpStart" type="button">我願意幫忙</button>
+    </div>
+    <div id="hpOn"><p id="hpN"></p><div id="hpList"></div><button class="wide" id="hpStop" type="button">不幫了，關掉並刪掉手機裡的片段</button></div>
+    <button class="wide" id="hpGone" type="button">刪掉我送過的片段</button>
+    <div id="hpMsg" role="status"></div>
+  </section>
+  <p class="fine">只是提醒、不保證每次都會叫；起步前請自己確認號誌與路況。行車中請勿操作手機，請在停妥時設定。<b>使用時這個畫面要開著</b>（會自動讓螢幕不關）：手機系統規定切到別的 App 或關螢幕時，網頁不能用鏡頭；切回來會自動接著看。會問「位置」權限：只用車速判斷車子停了沒，停著轉綠才叫。畫面和位置都在你的手機上處理，<b>不會自動上傳</b>。只有你自己填的 Email，和你打開「幫忙讓它更準」後親手按送出的片段，才會傳給我們。</p>
 </div>
 
 <div id="run" class="scr">
@@ -529,6 +558,125 @@ async function runOffline(url, t0, t1, fps) {
   return {size: [W, H], greens: ev, msPerFrame: +(ms / n).toFixed(1)};
 }
 window.GA = {runOffline};
+
+</script>
+<script>
+// 幫忙訓練（自願，2026-12-18 店長令）：預設關。打開後只在「叫的那一下」「差點叫」「停著時紅燈熄了卻沒叫」前後各存幾秒，先放在手機裡；
+// 本人回首頁看過、標對錯、按「送出」才上傳。下半部（前車車牌、路人）在手機上先打馬賽克；不錄聲音、不存位置。
+// 只用 ga.js 的 v／worker／running，不改辨識程式。
+(function () {
+  const WID = 960, FPS = 6, PRE = 7, POST = 1.5, MAX = 20, MAXQ = 8, DAYS = 7, CV = 1;
+  const $ = id => document.getElementById(id), box = $('help'); if (!box) return;
+  const h = location.hostname;
+  const API = (h === 'greenlight.zengzhisui.com' || h === '127.0.0.1' || h === 'localhost') ? '/api/clip' : 'https://greenlight.zengzhisui.com/api/clip';
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const put = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (e) {} };
+  const agreed = () => get('gaHelp', {}).v === CV;
+  const say = (t, ok) => { $('hpMsg').textContent = t; $('hpMsg').className = ok ? 'ok' : 'err'; };
+
+  // ---- 手機裡的暫存（IndexedDB） ----
+  let dbp = null;
+  const db = () => dbp = dbp || new Promise((res, rej) => {
+    const q = indexedDB.open('gaClips', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('c', { keyPath: 'id', autoIncrement: true });
+    q.onsuccess = () => res(q.result); q.onerror = () => { dbp = null; rej(q.error); };
+  });
+  const tx = async (m, f) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('c', m), r = f(t.objectStore('c')); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); }); };
+  const all = () => tx('readonly', s => s.getAll()), del = id => tx('readwrite', s => s.delete(id)), wipe = () => tx('readwrite', s => s.clear());
+  async function add(c) {
+    await tx('readwrite', s => s.add(c));
+    const l = await all(), old = Date.now() - DAYS * 864e5;
+    const q = l.filter(x => x.kind === 'skip'), drop = new Set(q.slice(0, Math.max(0, q.length - MAXQ)));   // 沒叫的最多留 8 段，免得把有叫的擠掉
+    for (const x of l.filter((x, i) => x.at < old || i < l.length - MAX || drop.has(x))) await del(x.id);
+  }
+
+  // ---- 錄最近幾秒（只放記憶體，一直蓋掉舊的） ----
+  let ring = [], waiting = null, encoding = false, lastSkip = -1e9, redAt = null, redEnd = null;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d'), tiny = document.createElement('canvas'), tc = tiny.getContext('2d');
+  function grab() {
+    if (!agreed() || !running || !v.srcObject || v.readyState < 2 || !v.videoWidth) { ring = []; waiting = null; return; }
+    if (encoding) return;
+    const port = v.videoHeight > v.videoWidth, keep = port ? TOP_PORT : TOP_LAND;          // 跟辨識看的範圍一樣
+    const w = Math.min(WID, v.videoWidth), sh = v.videoHeight * keep, hh = Math.round(sh * w / v.videoWidth);
+    if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
+    cx.drawImage(v, 0, 0, v.videoWidth, sh, 0, 0, w, hh);
+    const y = Math.round(hh * (port ? 0.7 : 0.55)), mh = hh - y, k = 24;                    // 下半部縮到 1/24 再放大＝馬賽克
+    tiny.width = Math.max(1, Math.round(w / k)); tiny.height = Math.max(1, Math.round(mh / k));
+    tc.drawImage(cv, 0, y, w, mh, 0, 0, tiny.width, tiny.height);
+    cx.imageSmoothingEnabled = false; cx.drawImage(tiny, 0, 0, tiny.width, tiny.height, 0, y, w, mh); cx.imageSmoothingEnabled = true;
+    const t = performance.now() / 1000; encoding = true;
+    cv.toBlob(b => {
+      encoding = false; if (!b || !agreed()) return;
+      ring.push({ t, b }); while (ring.length && t - ring[0].t > PRE + POST) ring.shift();
+      if (waiting && t - waiting.t >= POST) {
+        const g = waiting; waiting = null;
+        let f = ring.filter(x => x.t >= g.t - PRE);
+        while (f.length >= 24 && f.reduce((s, x) => s + x.b.size, 0) > 5e6) f = f.filter((x, i) => i % 2 === 0);   // 太大就每兩格留一格（伺服器上限 8 MB）
+        if (f.length >= 12) add({ at: Date.now(), kind: g.kind, why: g.why, et: +(g.t - f[0].t).toFixed(2), ts: f.map(x => +(x.t - f[0].t).toFixed(2)), w, h: hh, f: f.map(x => x.b) }).catch(() => {});
+      }
+    }, 'image/jpeg', 0.6);
+  }
+  setInterval(grab, 1000 / FPS);
+  worker.addEventListener('message', e => {
+    if (!agreed() || !running || !v.srcObject || !e.data.ev) { redAt = redEnd = null; return; }
+    const t = performance.now() / 1000, g = e.data.ev.find(x => x.type === 'green'), s = e.data.ev.find(x => x.type === 'skip');
+    const moving = gps.v != null && performance.now() - gps.at < 4000 && gps.v >= 1.5;
+    if (g || moving) redAt = redEnd = null;
+    else if (e.data.main) { if (redAt === null) redAt = t; redEnd = t; }
+    if (g) waiting = { t, kind: 'go', why: '' };
+    else if (s && !waiting && t - lastSkip > 60) { lastSkip = t; waiting = { t, kind: 'skip', why: String(s.why).slice(0, 40) }; }
+    // 可能漏叫：停著、紅燈亮了 3 秒以上，熄掉 2.5 秒都沒叫
+    else if (redAt !== null && t - redEnd > 2.5) {
+      if (redEnd - redAt >= 3 && !waiting && t - lastSkip > 60) { lastSkip = t; waiting = { t: redEnd, kind: 'skip', why: 'red gone' }; }
+      redAt = redEnd = null;
+    }
+  });
+
+  // ---- 首頁：開關、看片段、送出 ----
+  let timers = [], urls = [];
+  const btn = (t, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c || ''; b.onclick = f; return b; };
+  async function render() {
+    timers.forEach(clearInterval); urls.forEach(URL.revokeObjectURL); timers = []; urls = [];
+    const on = agreed(), list = $('hpList'); list.textContent = '';
+    $('hpOff').style.display = on ? 'none' : ''; $('hpOn').style.display = on ? '' : 'none';
+    $('hpGone').style.display = Object.keys(get('gaClipKeys', {})).length ? '' : 'none';
+    if (!on) return;
+    const l = await all().catch(() => []);
+    $('hpN').textContent = l.length ? `有 ${l.length} 段等你看，按了才會送出：` : '開車時會自動存幾段在手機裡，停好車回到這頁再看。';
+    for (const c of l.slice().reverse()) {
+      const d = document.createElement('div'), im = document.createElement('img'), u = c.f.map(b => URL.createObjectURL(b)); urls.push(...u);
+      let i = 0; im.src = u[0]; im.alt = '片段預覽'; timers.push(setInterval(() => { im.src = u[i = (i + 1) % u.length]; }, 1000 / FPS));
+      d.className = 'clip'; d.append(im);
+      const p = document.createElement('p'); p.textContent = (c.kind === 'go' ? '這次有叫，叫得對嗎？（選了就送出）' : '這次沒叫，那時候該叫嗎？（選了就送出）'); d.append(p);
+      const r = document.createElement('div'); r.className = 'row';
+      const go = c.kind === 'go' ? [['叫對了', 'right'], ['叫錯了', 'wrong']] : [['該叫', 'wrong'], ['不該叫', 'right']];
+      for (const [t, y] of go) r.append(btn(t, () => send(c, y, r), 'y'));
+      r.append(btn('刪掉', async () => { await del(c.id); render(); })); d.append(r); list.append(d);
+    }
+  }
+  const b64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
+  const call = async o => { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); return r.json(); };
+  async function send(c, label, row) {
+    row.querySelectorAll('button').forEach(b => b.disabled = true); say('送出中…', true);
+    try {
+      const d = await call({ act: 'add', consent: true, cv: CV, kind: c.kind, why: c.why, label, et: c.et, ts: c.ts, f: await Promise.all(c.f.map(b64)) });
+      if (d.ok) { const k = get('gaClipKeys', {}); k[d.id] = d.key; put('gaClipKeys', k); await del(c.id); }
+      await render(); say(d.msg, d.ok);
+    } catch (e) { row.querySelectorAll('button').forEach(b => b.disabled = false); say('現在連不上，片段還在手機裡，等等再送。'); }
+  }
+  $('hpStart').onclick = () => {
+    if (!$('hpOk').checked) return say('請先勾選同意。');
+    put('gaHelp', { v: CV, t: new Date().toISOString() }); say('已打開。謝謝你幫忙讓它更準！', true); render();
+  };
+  $('hpStop').onclick = async () => { put('gaHelp', {}); ring = []; waiting = null; await wipe().catch(() => {}); $('hpOk').checked = false; await render(); say('已關閉，手機裡還沒送的片段都刪了。', true); };
+  $('hpGone').onclick = async () => {
+    const k = get('gaClipKeys', {}); let n = 0;
+    try { for (const id of Object.keys(k)) { const d = await call({ act: 'remove', id, key: k[id] }); if (d.ok) { delete k[id]; put('gaClipKeys', k); n++; } else { say(d.msg); return render(); } } await render(); say(`已刪除你送過的 ${n} 段。`, true); }
+    catch (e) { say('現在連不上，等等再試一次。'); }
+  };
+  $('back').addEventListener('click', () => { ring = []; waiting = null; setTimeout(render, 300); });
+  render();
+})();
 
 </script>
 <script>
